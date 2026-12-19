@@ -1,0 +1,44 @@
+Closeline_FE/
+└── src/
+    ├── environments/
+    │   ├── environment.ts
+    │   └── environment.production.ts
+    └── app/
+        ├── app.config.ts                 # HttpClient, interceptors, router/providers
+        ├── app.routes.ts                 # Lazy routes (/live, /history, /playbooks, /billing)
+        ├── app.ts                        # Thin shell hosting layout + router outlet
+        ├── core/
+        │   ├── config/                   # Runtime API/WS endpoints, feature flags
+        │   ├── auth/                     # Session/token handling, auth guards, current user
+        │   ├── http/                     # Auth interceptor, error toast/banner mapping, rate-limit (429) handling
+        │   └── billing/                  # Plan entitlements, quota state, checkout redirects
+        ├── shared/
+        │   ├── ui/                       # Pure presentational components (score-badge, empty-state, confirm-dialog)
+        │   ├── pipes/                    # Duration, relative-time, currency formatting
+        │   └── directives/               # Auto-scroll, copy-to-clipboard
+        ├── layout/
+        │   └── shell/                    # Top bar, nav rail, demo-quota meter, offline/WS indicator
+        └── features/
+            ├── live-call/                  # Smart container + presentational HUD components
+            │   ├── live-call.page.ts
+            │   ├── components/
+            │   │   ├── transcript-feed/
+            │   │   ├── objection-chips/
+            │   │   ├── rebuttal-card/
+            │   │   └── mic-controls/
+            │   └── data-access/            # WS client, speech/audio capture adapter, live-call store (signals)
+            ├── history/
+            │   ├── history.page.ts
+            │   ├── components/
+            │   │   ├── session-list/
+            │   │   └── scorecard-view/
+            │   └── data-access/            # Sessions REST client + detail cache
+            ├── playbooks/
+            │   ├── playbooks.page.ts
+            │   ├── components/
+            │   │   └── playbook-form/
+            │   └── data-access/
+            └── billing/
+                ├── billing.page.ts
+                └── components/
+                    └── plan-cards/

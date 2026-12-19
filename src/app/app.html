@@ -1,0 +1,207 @@
+<div class="min-h-screen bg-[#0c0e11] text-[#f2f1ec]">
+  <header class="border-b border-white/10 bg-[#101318] px-6 py-4">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+        <h1 class="text-lg font-semibold tracking-tight">CloseLine</h1>
+        <span class="text-xs text-zinc-500">Angular + Rust Co-Pilot</span>
+      </div>
+
+      @if (!sessionId() || scorecard()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <input [(ngModel)]="repName" placeholder="Rep name"
+          class="w-28 rounded-md border border-white/10 bg-black/40 px-3 py-1.5 text-sm" />
+        <input [(ngModel)]="prospectLabel" placeholder="Prospect"
+          class="w-40 rounded-md border border-white/10 bg-black/40 px-3 py-1.5 text-sm" />
+        <button (click)="startSession()" [disabled]="isLoading()"
+          class="rounded-md bg-amber-400 px-4 py-1.5 text-sm font-medium text-[#0c0e11] hover:bg-amber-300 disabled:opacity-50">
+          {{ isLoading() ? 'Starting...' : 'Start Call' }}
+        </button>
+      </div>
+      } @else {
+      <div class="flex items-center gap-3">
+        <span class="rounded-full px-2.5 py-1 text-xs font-medium"
+          [class]="isConnected() ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'">
+          {{ isConnected() ? 'WS Live' : 'Disconnected' }}
+        </span>
+        <button (click)="endAndGradeCall()" [disabled]="isLoading()"
+          class="rounded-md bg-rose-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-400 disabled:opacity-50">
+          {{ isLoading() ? 'Grading...' : 'End Call & Grade' }}
+        </button>
+      </div>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+  <div class="mx-auto mt-4 max-w-7xl px-6">
+    <div class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-300">
+      {{ error() }}
+    </div>
+  </div>
+  }
+
+  <div class="mx-auto grid max-w-7xl gap-6 px-6 py-6 lg:grid-cols-12">
+    <aside class="rounded-xl border border-white/10 bg-[#14171c] p-4 lg:col-span-3">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-widest text-zinc-400">Call History</h2>
+        <button (click)="refreshHistory()" class="text-xs text-amber-400 hover:underline">Refresh</button>
+      </div>
+      <div class="space-y-2 max-h-[70vh] overflow-y-auto">
+        @for (s of history(); track s.id) {
+        <button (click)="openPastSession(s.id)"
+          class="w-full rounded-lg border border-white/5 bg-black/25 p-3 text-left transition hover:border-amber-400/40">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-zinc-100 truncate">{{ s.prospect_label }}</span>
+            @if (s.overall_score !== null) {
+            <span class="font-mono text-amber-400">{{ s.overall_score }}/100</span>
+            } @else {
+            <span class="text-zinc-500">{{ s.status }}</span>
+            }
+          </div>
+          <p class="mt-1 text-[11px] text-zinc-500">{{ s.rep_name }}</p>
+        </button>
+        }
+      </div>
+    </aside>
+
+    @if (scorecard(); as sc) {
+    <section class="space-y-6 rounded-xl border border-white/10 bg-[#14171c] p-6 lg:col-span-9">
+      <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-amber-400">Post-Call Scorecard</p>
+          <h2 class="mt-1 text-2xl font-semibold">{{ prospectLabel }}</h2>
+          <p class="mt-1 text-sm text-zinc-400">{{ sc.summary }}</p>
+        </div>
+        <button (click)="resetToLive()"
+          class="rounded-md border border-white/15 px-3 py-1.5 text-xs hover:border-amber-400">
+          New Call
+        </button>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-4">
+        <div class="rounded-lg border border-white/10 bg-black/30 p-4">
+          <p class="text-xs text-zinc-400">Overall</p>
+          <p class="mt-1 text-3xl font-semibold text-amber-400">{{ sc.overall_score }}</p>
+        </div>
+        <div class="rounded-lg border border-white/10 bg-black/30 p-4">
+          <p class="text-xs text-zinc-400">Discovery</p>
+          <p class="mt-1 text-3xl font-semibold text-emerald-400">{{ sc.discovery_score }}</p>
+        </div>
+        <div class="rounded-lg border border-white/10 bg-black/30 p-4">
+          <p class="text-xs text-zinc-400">Objections</p>
+          <p class="mt-1 text-3xl font-semibold text-sky-400">{{ sc.objection_score }}</p>
+        </div>
+        <div class="rounded-lg border border-white/10 bg-black/30 p-4">
+          <p class="text-xs text-zinc-400">Control</p>
+          <p class="mt-1 text-3xl font-semibold text-zinc-200">{{ sc.control_score }}</p>
+        </div>
+      </div>
+
+      <div class="grid gap-6 md:grid-cols-2">
+        <div class="rounded-lg border border-rose-500/20 bg-black/25 p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-400">Weaknesses</h3>
+          <ul class="mt-3 space-y-2 text-sm text-zinc-200">
+            @for (w of sc.weaknesses; track $index) {
+            <li class="rounded bg-white/5 px-3 py-2">{{ w }}</li>
+            }
+          </ul>
+        </div>
+        <div class="rounded-lg border border-emerald-500/20 bg-black/25 p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Stronger Rewrite</h3>
+          <p class="mt-3 text-sm leading-relaxed text-zinc-100">"{{ sc.best_rewrite }}"</p>
+        </div>
+      </div>
+    </section>
+    } @else {
+    <section class="flex h-[72vh] flex-col rounded-xl border border-white/10 bg-[#14171c] lg:col-span-5">
+      <div class="border-b border-white/10 px-5 py-3 text-xs font-semibold uppercase tracking-widest text-zinc-400">
+        Live Transcript ({{ turns().length }})
+      </div>
+      <div class="flex-1 space-y-3 overflow-y-auto p-5">
+        @for (t of turns(); track t.id) {
+        <div class="max-w-[88%] rounded-xl px-4 py-3 text-sm"
+          [class]="t.speaker === 'prospect' ? 'border border-amber-500/20 bg-amber-500/10' : 'ml-auto border border-emerald-500/20 bg-emerald-500/10'">
+          <div class="mb-1 flex justify-between text-[11px] uppercase text-zinc-400">
+            <span>{{ t.speaker === 'prospect' ? prospectLabel : repName }}</span>
+            <span class="font-mono">{{ t.timestamp }}</span>
+          </div>
+          <p>{{ t.text }}</p>
+        </div>
+        }
+      </div>
+
+      <div class="space-y-3 border-t border-white/10 p-4">
+        @if (interimTranscript()) {
+        <p class="text-xs italic text-amber-300/80">Hearing: "{{ interimTranscript() }}"</p>
+        }
+        <div class="flex flex-wrap gap-1.5">
+          @for (obj of quickObjections; track obj) {
+          <button (click)="sendTurn(obj, 'prospect')" [disabled]="!isConnected()"
+            class="rounded-md border border-white/10 bg-black/30 px-2.5 py-1 text-xs text-zinc-300 hover:border-amber-400/50 disabled:opacity-40">
+            + {{ obj }}
+          </button>
+          }
+        </div>
+        <div class="flex gap-2">
+          <select [ngModel]="speaker()" (ngModelChange)="speaker.set($event)"
+            class="rounded-md border border-white/10 bg-black/40 px-2.5 py-2 text-xs">
+            <option value="prospect">Prospect</option>
+            <option value="rep">Rep</option>
+          </select>
+          <input [(ngModel)]="inputText" (keyup.enter)="sendTurn()" [disabled]="!isConnected()"
+            placeholder="Type live line..."
+            class="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm disabled:opacity-40" />
+          <button (click)="toggleMic()" [disabled]="!isConnected()"
+            class="rounded-md border border-white/15 px-3 py-2 text-xs disabled:opacity-40">
+            {{ isListening() ? 'Stop Mic' : 'Mic' }}
+          </button>
+          <button (click)="sendTurn()" [disabled]="!isConnected() || !inputText.trim()"
+            class="rounded-md bg-[#f2f1ec] px-3 py-2 text-xs font-medium text-[#0c0e11] disabled:opacity-40">
+            Send
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rounded-xl border border-white/10 bg-[#14171c] p-6 lg:col-span-4">
+      <h2 class="text-xs font-semibold uppercase tracking-widest text-amber-400">Instant Rebuttal Co-Pilot</h2>
+
+      @if (isDraftingRebuttal()) {
+      <div class="mt-5 space-y-4 animate-pulse">
+        <div class="h-5 w-28 rounded-full bg-amber-400/20"></div>
+        <div class="h-20 rounded-lg border border-amber-500/20 bg-amber-500/10"></div>
+        <div class="h-16 rounded-lg border border-emerald-500/20 bg-emerald-500/10"></div>
+        <p class="text-xs text-amber-300/80">Drafting rebuttal...</p>
+      </div>
+      } @else if (rebuttal(); as r) {
+      <div class="mt-5 space-y-5">
+        <span class="inline-block rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs text-amber-300">{{ r.intent
+          }}</span>
+        @if (r.intent === 'Fallback Assist') {
+        <p class="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
+          Using local fallback (LLM busy or unreachable).
+        </p>
+        }
+        <div>
+          <p class="text-[11px] uppercase text-zinc-400">Say This Next</p>
+          <p class="mt-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm">{{ r.primary_rebuttal }}
+          </p>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase text-zinc-400">Follow-Up Question</p>
+          <p class="mt-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-200">{{
+            r.follow_up_question }}</p>
+        </div>
+        <div class="border-t border-white/10 pt-4">
+          <p class="text-[11px] uppercase text-zinc-400">Coaching Tip</p>
+          <p class="mt-1 text-sm text-zinc-300">{{ r.coaching_tip }}</p>
+        </div>
+      </div>
+      } @else {
+      <p class="mt-5 text-sm text-zinc-500">Send a prospect line to trigger a playbook-grounded rebuttal.</p>
+      }
+    </aside>
+    }
+  </div>
+</div>
