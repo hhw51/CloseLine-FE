@@ -50,9 +50,6 @@ export class CloseLineService {
     this.intentionalClose = false;
     this.activeSessionId = sessionId;
     this.reconnectAttempts = 0;
-
-
-
     const events = new Subject<WsOutgoingEvent>();
     const connected = new BehaviorSubject<boolean>(false);
 
