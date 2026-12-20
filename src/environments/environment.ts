@@ -1,4 +1,5 @@
 export const environment = {
-    apiUrl: 'http://localhost:8080',
-    wsUrl: 'ws://localhost:8080',
+  production: false,
+  apiBase: 'http://127.0.0.1:8080',
+  wsBase: 'ws://127.0.0.1:8080',
 };

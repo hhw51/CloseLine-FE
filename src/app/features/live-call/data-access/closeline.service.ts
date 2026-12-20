@@ -25,21 +25,21 @@ export class CloseLineService {
     prospectLabel: string,
   ): Observable<{ session_id: string; status: string }> {
     return this.http.post<{ session_id: string; status: string }>(
-      `${environment.apiUrl}/sessions`,
+      `${environment.apiBase}/sessions`,
       { rep_name: repName, prospect_label: prospectLabel },
     );
   }
 
   listSessions(): Observable<SessionSummary[]> {
-    return this.http.get<SessionSummary[]>(`${environment.apiUrl}/sessions`);
+    return this.http.get<SessionSummary[]>(`${environment.apiBase}/sessions`);
   }
 
   getSession(id: string): Observable<SessionDetailResponse> {
-    return this.http.get<SessionDetailResponse>(`${environment.apiUrl}/sessions/${id}`);
+    return this.http.get<SessionDetailResponse>(`${environment.apiBase}/sessions/${id}`);
   }
 
   endSession(id: string): Observable<ScorecardResult> {
-    return this.http.post<ScorecardResult>(`${environment.apiUrl}/sessions/${id}/end`, {});
+    return this.http.post<ScorecardResult>(`${environment.apiBase}/sessions/${id}/end`, {});
   }
 
   connectWs(sessionId: string): {
@@ -57,7 +57,7 @@ export class CloseLineService {
     const openSocket = () => {
       if (this.intentionalClose || this.activeSessionId !== sessionId) return;
 
-      const socket = new WebSocket(`${environment.wsUrl}/ws/${sessionId}`);
+      const socket = new WebSocket(`${environment.wsBase}/ws/${sessionId}`);
       this.ws = socket;
 
       socket.onopen = () => {
